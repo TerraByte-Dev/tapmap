@@ -1,4 +1,4 @@
-# tapcartographer — .gitignore
+# TapMap — .gitignore
 # Scaffolded 2026-12-15. Rule: track the program and the checks that prove it works; ignore its
 # inputs and outputs. Tests are NEVER ignored. Every exclusion below says what it holds and how
 # to get it back — an excluded path with no explanation is a landmine for the next reader.
@@ -40,6 +40,10 @@ Thumbs.db
 
 # --- Dev diary and local scratch (.dev/DIARY.md): never committed, by design ---
 .dev/
+# Private reviewer changes, UI captures, exported runs and local work tracking
+BLIP.md
+.tapmap/
+*.egg-info/
 
 # --- Secrets and machine-local config. NEVER commit these. ---
 # Real values live in Windows Credential Manager; code reads them from the environment.

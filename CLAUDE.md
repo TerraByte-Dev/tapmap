@@ -1,49 +1,40 @@
-# tapcartographer — CLAUDE.md
+# TapMap — contributor guide
 
-> **Project canon.** Read this first; `AGENTS.md` beside it only points back here.
-> Scaffolded 2026-12-15 by `New-Project.ps1`. Every `TBD` below is a placeholder written on
-> purpose — it is wrong until you replace it, so it can never be mistaken for a fact.
+Read [README.md](README.md) for the user workflow. Keep these notes current as the implementation changes.
 
 ## What this is
 
-TBD — one paragraph. What it does, who it is for, and what "done" looks like.
-
-## Where it sits
-
-- **Room:** `02-activeDevelopment/` — pre-ship. Its row in the portfolio index reads `building`.
-- **Graduation:** it moves to `06-library/` exactly once, when it ships something real, via
-  `04-utilities/Graduate.ps1 -Name tapcartographer`. Nothing moves back.
-- **Next action is not in this file.** Keep it wherever you already track next-actions — an
-  issue tracker, a `BLIP.md`, a TODO at the top of the code. A second hand-kept next-action
-  field would be a second source of truth, and the stale one is the one someone reads.
+TapMap maps one Android app on a test emulator. A reviewer edits screen names, annotates destinations and authorizes routes. Users prompt a local model to choose a goal. The resulting Python script must replay without a model, the studio, or any Python dependencies beyond the standard library.
 
 ## How to run it
 
 ```
-TBD — the exact commands, from a fresh clone.
+python -m pip install -e ".[test]"
+python -m unittest discover -s tests -v
+python -m tapmap studio
 ```
 
 ## Layout
 
 | Path | Holds |
 |------|-------|
-| `docs/` | design notes and decisions; `origin.md` if this came from a brainstorm note |
-| `BLIP.md` | *(optional)* per-project state — status, horizon, task queue, session log. Written by the RADAR tool if you use it; delete this row if you don't. |
-
-Add a row per top-level folder as they appear. A layout table nobody can trust is worse than none.
+| `tapmap/driver.py` | ADB, Android UI hierarchy parsing, screen checks and the entire exported runtime |
+| `tapmap/agent.py` | Local Ollama planning and control eligibility |
+| `tapmap/graph.py` | Exploration, persistence, approval and routing |
+| `tapmap/server.py`, `tapmap/web/` | Loopback-only API and browser studio |
+| `tapmap/cli.py` | Terminal entry points |
+| `tests/` | Synthetic replay, planner and review tests |
+| `docs/` | Emulator smoke checks and studio preview |
 
 ## Decisions
 
 Append-only. One line each: what was decided, and the fact that would have to change to undo it.
 
-- 2026-12-15 — born via `New-Project.ps1`. Git repo and first commit exist before any code does.
+- 2026-12-15 — Restrict planning to known controls and observed edges. A model response must never be interpreted as executable code.
+- 2026-12-15 — Compare control collections independent of row order because Android Storage reorders categories after loading.
 
 ## Conventions
 
-- **A remote before the second commit.** A repo that lives only on this disk is not backed up.
-- Track the program and the checks that prove it works; ignore its inputs and outputs.
-  **Tests are never gitignored.** Full rules: `03-resources/project-git-hygiene.md` in the
-  portfolio.
-- Every excluded path in `.gitignore` carries a comment saying what it holds and how to
-  regenerate it.
-- Close a session clean: `git status --porcelain -uall` returns nothing, and it is pushed.
+- Use disposable emulators. Keep screenshots, maps, exported scripts and local state out of source control.
+- Exercise changes with synthetic tests and, for device interactions, the checks in [docs/emulator-checks.md](docs/emulator-checks.md).
+- Test downloaded scripts with `python -I -S` to catch accidental dependencies.

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TapMap · Studio</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="11" fill="#21271f" />
+          <path
+            d="M10 29V16Q10 12 14 12H26Q30 12 30 16V23Q30 27 26 27H21"
+            stroke="#bbef74"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+          <circle cx="10" cy="29" r="4" fill="#bbef74" />
+          <circle cx="20" cy="27" r="4" fill="#bbef74" /></svg
+        >TapMap
+      </div>
+      <span class="divider">/</span>
+      <select id="maps" aria-label="Saved maps"></select>
+      <div class="spacer"></div>
+      <button id="launch" hidden>Start emulator</button>
+      <span id="live"></span
+      ><select id="serial" aria-label="Android emulator"></select>
+      <button
+        id="refresh"
+        title="Refresh emulator list"
+        aria-label="Refresh emulator list"
+      >
+        ↻
+      </button>
+      <button class="dark" id="new">＋ New map</button>
+    </header>
+    <div id="notice" role="status" hidden>
+      <span></span><button id="dismiss" aria-label="Dismiss">×</button>
+    </div>
+    <div id="busy" hidden>
+      <span class="pulse"></span><span id="progress"></span
+      ><button id="stop">Stop mapping</button>
+    </div>
+    <div id="empty" hidden>
+      <div class="symbol">⌁</div>
+      <h1>Map your first Android app</h1>
+      <p>
+        Explore a test emulator, review the paths and generate a Python script.
+      </p>
+      <button class="dark" id="begin">＋ New map</button>
+    </div>
+    <main hidden>
+      <section id="space">
+        <div class="bar">
+          <div>
+            <h1 id="package"></h1>
+            <div id="stats"></div>
+          </div>
+          <div id="badge"></div>
+        </div>
+        <div id="canvas">
+          <div id="graph">
+            <svg id="links"></svg>
+            <div id="nodes"></div>
+          </div>
+        </div>
+        <div id="tools">
+          <button id="minus" aria-label="Zoom out">−</button
+          ><button id="fit" title="Fit map">Fit</button
+          ><button id="plus" aria-label="Zoom in">＋</button>
+        </div>
+        <div class="legend"><i></i> Reachable <i></i> Excluded</div>
+      </section>
+      <aside>
+        <nav>
+          <button id="reviewTab" class="active">Review map</button
+          ><button id="scriptTab">Generate script</button>
+        </nav>
+        <div id="review">
+          <div class="scroll">
+            <div class="eyebrow">
+              <span id="number"></span><span id="level"></span>
+            </div>
+            <button id="zoom" title="Inspect screenshot">
+              <img alt="Selected screen" id="large" /><span>⤢</span>
+            </button>
+            <label>Screen name<input id="title" maxlength="64" /></label>
+            <label
+              >What can an agent find here?<textarea
+                rows="2"
+                id="notes"
+                maxlength="400"
+                placeholder="Add context, synonyms or a correction…"
+              ></textarea>
+            </label>
+            <div id="incoming"></div>
+            <details id="more" hidden>
+              <summary>Explore a missed control</summary>
+              <select id="controls" aria-label="Unexplored controls"></select>
+              <p>
+                This reopens the app, follows the route and taps this control.
+                Check it first. New routes need review.
+              </p>
+              <button id="extend" class="full">Inspect on emulator</button>
+            </details>
+            <details>
+              <summary id="visibleCount"></summary>
+              <div id="visible"></div>
+            </details>
+            <details id="issues">
+              <summary id="issueCount"></summary>
+              <div id="skips"></div>
+            </details>
+          </div>
+          <footer>
+            <button id="save">Save draft</button
+            ><button class="dark" id="approve">Approve map →</button>
+          </footer>
+        </div>
+        <div id="scripts" hidden>
+          <div class="scroll">
+            <h2>Describe a task</h2>
+            <p id="help">
+              Choose a destination in your reviewed map. The script navigates
+              there and returns visible Android UI text as JSON.
+            </p>
+            <label
+              >Prompt<textarea
+                rows="4"
+                id="prompt"
+                maxlength="500"
+                placeholder="Show me how much space is left on this device"
+              ></textarea>
+            </label>
+            <label
+              >Local Ollama model<input id="genModel" value="qwen3.5:2b"
+            /></label>
+            <label class="check"
+              ><input type="checkbox" id="exact" /> Match an exact title without
+              a model</label
+            >
+            <button id="generate" class="dark full">Generate Python</button>
+            <div id="output" hidden>
+              <div class="eyebrow">Planned route</div>
+              <ol id="route"></ol>
+              <p>
+                Running relaunches the app on the selected emulator. Downloaded
+                scripts are independent of future map edits.
+              </p>
+              <button id="run" class="green full">Run on emulator</button>
+              <a id="download" class="button full" download="tapmap-route.py"
+                >Download .py ↓</a
+              >
+              <pre id="result" hidden></pre>
+              <details>
+                <summary>View Python source</summary>
+                <pre id="source"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+    <dialog id="emulators">
+      <div class="bar">
+        <h2>Start an emulator</h2>
+        <button id="closeEmulators" aria-label="Close">×</button>
+      </div>
+      <p>
+        Start a virtual device from the local Android SDK. Choose a test device
+        with no personal accounts. First boot can take several minutes.
+      </p>
+      <label>Virtual device<select id="avds"></select></label>
+      <label class="check"
+        ><input type="checkbox" id="headless" /> Run without an emulator
+        window</label
+      >
+      <button id="boot" class="full dark">Launch device</button>
+    </dialog>
+    <dialog id="photo">
+      <button id="closePhoto" aria-label="Close screenshot">×</button
+      ><img alt="Full screen capture" />
+    </dialog>
+    <dialog id="setup">
+      <form id="capture">
+        <div class="bar">
+          <h2>Map an Android app</h2>
+          <button type="button" id="closeSetup" aria-label="Close">×</button>
+        </div>
+        <p>
+          Use a disposable emulator with test data. Exploration taps controls
+          and restarts the app. Filters can miss actions that change data.
+          Screens and labels stay on this computer.
+        </p>
+        <label
+          >App package<input
+            name="package"
+            value="com.android.settings"
+            required
+        /></label>
+        <label
+          >Exploration goal<textarea
+            name="goal"
+            rows="3"
+            required
+            maxlength="500"
+          >
+Find storage, battery and network details. Explore read-only navigation.</textarea>
+        </label>
+        <div class="pair">
+          <label
+            >Screen limit<input
+              type="number"
+              min="2"
+              max="30"
+              value="8"
+              name="limit"
+              required /></label
+          ><label
+            >Maximum depth<input
+              type="number"
+              min="1"
+              max="6"
+              value="2"
+              name="depth"
+              required
+          /></label>
+        </div>
+        <label
+          >Ollama model<input name="model" value="qwen3.5:2b" required
+        /></label>
+        <label class="check"
+          ><input type="checkbox" name="vision" checked /> Include screenshots
+          with the UI tree</label
+        >
+        <label class="check"
+          ><input type="checkbox" name="structural" /> Explore by UI structure
+          without a model</label
+        >
+        <button id="start" class="dark full">Start mapping</button>
+      </form>
+    </dialog>
+  </body>
+</html>
