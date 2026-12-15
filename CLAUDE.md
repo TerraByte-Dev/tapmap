@@ -11,6 +11,7 @@ TapMap maps one Android app on a test emulator. A reviewer edits screen names, a
 ```
 python -m pip install -e ".[test]"
 python -m unittest discover -s tests -v
+node --test tests/test_layout.mjs
 python -m tapmap studio
 ```
 
@@ -23,7 +24,7 @@ python -m tapmap studio
 | `tapmap/graph.py` | Exploration, persistence, approval and routing |
 | `tapmap/server.py`, `tapmap/web/` | Loopback-only API and browser studio |
 | `tapmap/cli.py` | Terminal entry points |
-| `tests/` | Synthetic replay, planner and review tests |
+| `tests/` | Synthetic replay, planner, layout and browser tests |
 | `docs/` | Emulator smoke checks and studio preview |
 
 ## Decisions
@@ -32,6 +33,8 @@ Append-only. One line each: what was decided, and the fact that would have to ch
 
 - 2026-12-15 — Restrict planning to known controls and observed edges. A model response must never be interpreted as executable code.
 - 2026-12-15 — Compare control collections independent of row order because Android Storage reorders categories after loading.
+- 2026-12-15 — Store card positions separately in browser storage. Only semantic edits and new observations invalidate approval.
+- 2026-12-15 — Keep the Python inference callback separate from replay. It receives bounded groups of observed choices and returns classifications or a destination ID.
 
 ## Conventions
 

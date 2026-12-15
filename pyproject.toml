@@ -4,12 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tapmap-android"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn a reviewed Android screen map into a verified Python script"
 requires-python = ">=3.10"
 readme = "README.md"
 license = {file = "LICENSE"}
 dependencies = ["fastapi>=0.110,<1", "pydantic>=2.6,<3", "uvicorn>=0.28,<1", "Pillow>=10,<14"]
+
+[project.urls]
+Repository = "https://github.com/TerraByte-Dev/tapmap"
+Issues = "https://github.com/TerraByte-Dev/tapmap/issues"
 
 [project.scripts]
 tapmap = "tapmap.cli:main"

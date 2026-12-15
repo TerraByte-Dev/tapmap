@@ -1,15 +1,17 @@
 """Offline regression tests. No emulator or model server required."""
 
+import io
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from tapmap import agent, graph
 from tapmap.driver import Device, Stop, parse, replay
-from tapmap.server import studio
+from tapmap.server import Capture, studio
 
 
 def state(title="Home", labels=("Reports",), pos=12, package="demo.sample"):
@@ -271,6 +273,108 @@ class Workflow(unittest.TestCase):
         bad = b'<hierarchy><node package="demo.sample" password="true"/></hierarchy>'
         with self.assertRaises(Stop):
             parse(bad, "demo.sample")
+
+    def test_explicit_budgets_and_classification_beyond_thirty_controls(self):
+        capture = Capture(
+            package="demo.sample",
+            serial="emulator-5554",
+            limit=60,
+            depth=12,
+            goal="Find the last page",
+        )
+        self.assertEqual((capture.limit, capture.depth), (60, 12))
+        with self.assertRaises(Stop):
+            graph.crawl(self.device, self.root / "invalid", "", "", limit=1)
+        controls = state(labels=[f"Page {i}" for i in range(51)])
+        seen = []
+
+        def infer(model, system, data, props, photo=None):
+            seen.append(len(props))
+            return {key: "priority" if key == "C50" else "skip" for key in props}
+
+        picked = agent.explore(
+            controls, None, "Last page", "custom", False, infer=infer
+        )
+        self.assertEqual(seen, [20, 20, 11])
+        self.assertEqual([c["selector"]["label"] for c in picked], ["Page 50"])
+        self.assertEqual(len(agent.explore(controls, None, "", "", False)), 51)
+
+    def test_large_maps_reduce_only_valid_candidates(self):
+        opts = {
+            f"S{i}": dict(title=f"Report {i}", notes="", visible=[], route=[])
+            for i in range(72)
+        }
+        batches = []
+
+        def infer(model, system, data, props, photo=None):
+            group = data["destinations"]
+            batches.append(len(group))
+            return {"destination": max(group, key=lambda key: int(key[1:]))}
+
+        self.assertEqual(agent.choose("newest", opts, "custom", infer=infer), "S71")
+        self.assertTrue(all(n <= 8 for n in batches))
+        self.assertGreater(len(batches), 9)
+        for answer in ("NONE", "S66", "S99", None):
+            with self.assertRaises(Stop):
+                agent.choose(
+                    "newest",
+                    opts,
+                    "custom",
+                    infer=Mock(return_value={"destination": answer}),
+                )
+
+    def test_custom_planner_uses_existing_review_and_replay(self):
+        def planner(model, system, data, props, photo=None):
+            if "choices" in data:
+                return {k: "visit" for k in data["choices"]}
+            return {"destination": "S2"}
+
+        mapped = graph.crawl(
+            self.device,
+            self.root / "custom",
+            "Explore",
+            "custom",
+            limit=64,
+            depth=9,
+            infer=planner,
+            report=lambda _: None,
+        )
+        self.assertFalse(mapped["approved"])
+        self.assertEqual(self.post("review", self.review).status_code, 200)
+        with TestClient(studio(self.root, infer=planner)) as api:
+            res = api.post(
+                "/api/maps/demo/generate",
+                json={"model": "custom", "prompt": "week"},
+                headers={"X-TapMap": "studio"},
+            )
+        self.assertEqual(replay(Demo(), res.json()["plan"])["screen"], "Weekly")
+        bad = Mock(return_value={"C0": "execute"})
+        with self.assertRaises(Stop):
+            agent.explore(self.device.home, None, "Open", "custom", False, infer=bad)
+
+    def test_thumbnail_preserves_original_capture(self):
+        key = self.map["start"]
+        path = self.root / "demo" / (key + ".png")
+        Image.new("RGB", (320, 640)).save(path)
+        url = "/api/maps/demo/screen/" + key
+        thumb = self.client.get(url + "?thumbnail=true")
+        self.assertEqual(Image.open(io.BytesIO(thumb.content)).size, (112, 224))
+        original = self.client.get(url)
+        self.assertEqual(Image.open(io.BytesIO(original.content)).size, (320, 640))
+        self.assertEqual(original.content, path.read_bytes())
+
+    @patch("tapmap.server.subprocess.run")
+    def test_package_picker_uses_selected_emulator_and_deduplicates(self, run):
+        run.side_effect = [
+            Mock(stdout="emulator-5554\tdevice\nphone\tdevice\n"),
+            Mock(stdout="1"),
+            Mock(stdout="demo.app/.A\ndemo.app/.B\ntest.second/.Main\nOther output"),
+        ]
+        result = self.client.get("/api/packages?serial=emulator-5554")
+        self.assertEqual(result.json(), ["demo.app", "test.second"])
+        self.assertIn("emulator-5554", run.call_args.args[0])
+        run.side_effect = [Mock(stdout="phone\tdevice\n")]
+        self.assertEqual(self.client.get("/api/packages?serial=phone").status_code, 409)
 
 
 if __name__ == "__main__":

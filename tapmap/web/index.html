@@ -5,97 +5,164 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>TapMap · Studio</title>
     <link rel="stylesheet" href="/style.css" />
-    <script src="/app.js" defer></script>
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
     <header>
       <div class="brand">
-        <svg viewBox="0 0 40 40" fill="none">
-          <rect width="40" height="40" rx="11" fill="#21271f" />
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <path
-            d="M10 29V16Q10 12 14 12H26Q30 12 30 16V23Q30 27 26 27H21"
-            stroke="#bbef74"
-            stroke-width="3"
-            stroke-linecap="round"
+            d="M7 18h5q6 0 6-6t6-6h5M12 18q6 0 6 6t6 6h5"
+            stroke="currentColor"
+            stroke-width="3.4"
           />
-          <circle cx="10" cy="29" r="4" fill="#bbef74" />
-          <circle cx="20" cy="27" r="4" fill="#bbef74" /></svg
+          <g fill="currentColor">
+            <rect x="1" y="12" width="12" height="12" rx="4" />
+            <rect x="23" y="1" width="11" height="11" rx="3.5" />
+            <rect x="23" y="24" width="11" height="11" rx="3.5" />
+          </g></svg
         >TapMap
       </div>
       <span class="divider">/</span>
-      <select id="maps" aria-label="Saved maps"></select>
+      <div id="mapPicker" class="picker" hidden>
+        <select id="maps" aria-label="Saved maps"></select>
+        <span data-icon="down"></span>
+      </div>
+      <span id="badge" hidden></span>
       <div class="spacer"></div>
-      <button id="launch" hidden>Start emulator</button>
-      <span id="live"></span
-      ><select id="serial" aria-label="Android emulator"></select>
-      <button
-        id="refresh"
-        title="Refresh emulator list"
-        aria-label="Refresh emulator list"
-      >
-        ↻
-      </button>
-      <button class="dark" id="new">＋ New map</button>
+      <div class="devices">
+        <button id="launch" title="Start emulator" data-icon="phone" hidden>
+          <span>Start emulator</span>
+        </button>
+        <div id="connected" class="picker" hidden>
+          <span id="live"></span>
+          <select id="serial" aria-label="Android emulator"></select>
+          <span data-icon="down"></span>
+        </div>
+        <button
+          id="refresh"
+          title="Refresh emulator list"
+          data-icon="refresh"
+        ></button>
+      </div>
+      <button class="primary" id="new" data-icon="plus">New map</button>
     </header>
     <div id="notice" role="status" hidden>
-      <span></span><button id="dismiss" aria-label="Dismiss">×</button>
+      <span></span
+      ><button id="dismiss" title="Dismiss" data-icon="close"></button>
     </div>
-    <div id="busy" hidden>
-      <span class="pulse"></span><span id="progress"></span
-      ><button id="stop">Stop mapping</button>
+    <div id="busy" role="status" hidden>
+      <span class="pulse"></span><span id="progress"></span>
+      <button id="stop" data-icon="stop">Stop mapping</button>
     </div>
     <div id="empty" hidden>
-      <div class="symbol">⌁</div>
+      <div class="symbol" data-icon="graph"></div>
       <h1>Map your first Android app</h1>
       <p>
         Explore a test emulator, review the paths and generate a Python script.
       </p>
-      <button class="dark" id="begin">＋ New map</button>
+      <button class="primary" id="begin" data-icon="plus">New map</button>
     </div>
     <main hidden>
-      <section id="space">
-        <div class="bar">
-          <div>
-            <h1 id="package"></h1>
-            <div id="stats"></div>
-          </div>
-          <div id="badge"></div>
-        </div>
-        <div id="canvas">
+      <section id="space" aria-label="App map">
+        <div
+          id="canvas"
+          tabindex="0"
+          aria-label="Screen graph. Drag to pan, scroll to zoom, or press F to fit."
+        >
           <div id="graph">
-            <svg id="links"></svg>
+            <svg id="links" aria-hidden="true"></svg>
             <div id="nodes"></div>
           </div>
         </div>
-        <div id="tools">
-          <button id="minus" aria-label="Zoom out">−</button
-          ><button id="fit" title="Fit map">Fit</button
-          ><button id="plus" aria-label="Zoom in">＋</button>
+        <div id="identity">
+          <div class="package-line" data-icon="android">
+            <h1 id="package"></h1>
+          </div>
+          <div id="stats"></div>
         </div>
-        <div class="legend"><i></i> Reachable <i></i> Excluded</div>
+        <div id="actions" class="dock">
+          <button id="find" title="Find screen (/)" data-icon="search"></button>
+          <button id="arrange" title="Auto layout" data-icon="graph"></button>
+          <button
+            id="exportMap"
+            title="Export graph as JSON"
+            data-icon="download"
+          ></button>
+          <span class="rule"></span>
+          <button
+            id="togglePanel"
+            aria-expanded="true"
+            aria-controls="inspector"
+            title="Toggle inspector"
+            data-icon="panel"
+          ></button>
+        </div>
+        <div id="tools" class="dock">
+          <button
+            id="pointer"
+            title="Select and move screens (V)"
+            aria-pressed="true"
+            data-icon="cursor"
+          ></button>
+          <button
+            id="hand"
+            title="Pan (H or hold Space)"
+            aria-pressed="false"
+            data-icon="hand"
+          ></button>
+          <span class="rule"></span>
+          <button id="minus" title="Zoom out" data-icon="minus"></button>
+          <button id="percent" title="Reset zoom to 100%">100%</button>
+          <button id="plus" title="Zoom in" data-icon="plus"></button>
+          <button id="fit" title="Fit map (F)" data-icon="fit"></button>
+          <span class="rule"></span>
+          <button
+            id="overview"
+            title="Toggle minimap"
+            aria-pressed="true"
+            data-icon="map"
+          ></button>
+        </div>
+        <svg
+          id="mini"
+          aria-label="Map overview. Click or drag to navigate."
+        ></svg>
       </section>
-      <aside>
+      <aside id="inspector">
         <nav>
-          <button id="reviewTab" class="active">Review map</button
-          ><button id="scriptTab">Generate script</button>
+          <button id="reviewTab" data-icon="review" class="active">
+            Review map
+          </button>
+          <button id="scriptTab" data-icon="script">Generate script</button>
         </nav>
         <div id="review">
           <div class="scroll">
             <div class="eyebrow">
               <span id="number"></span><span id="level"></span>
+              <div class="spacer"></div>
+              <button
+                id="prev"
+                data-icon="prev"
+                title="Previous screen"
+              ></button>
+              <button id="next" data-icon="next" title="Next screen"></button>
             </div>
             <button id="zoom" title="Inspect screenshot">
-              <img alt="Selected screen" id="large" /><span>⤢</span>
+              <img alt="Selected screen" id="large" /><span
+                data-icon="expand"
+              ></span>
             </button>
             <label>Screen name<input id="title" maxlength="64" /></label>
             <label
-              >What can an agent find here?<textarea
+              >Agent notes<textarea
                 rows="2"
                 id="notes"
                 maxlength="400"
-                placeholder="Add context, synonyms or a correction…"
+                placeholder="What can an agent find here?"
               ></textarea>
             </label>
+            <div id="outgoing"></div>
             <div id="incoming"></div>
             <details id="more" hidden>
               <summary>Explore a missed control</summary>
@@ -117,11 +184,17 @@
           </div>
           <footer>
             <button id="save">Save draft</button
-            ><button class="dark" id="approve">Approve map →</button>
+            ><button class="primary" id="approve">
+              Approve map <span data-icon="arrow"></span>
+            </button>
           </footer>
         </div>
         <div id="scripts" hidden>
           <div class="scroll">
+            <div id="approvalHint" hidden>
+              <p>Review and approve this map before generating a script.</p>
+              <button id="backToReview" class="full">Return to review</button>
+            </div>
             <h2>Describe a task</h2>
             <p id="help">
               Choose a destination in your reviewed map. The script navigates
@@ -142,7 +215,7 @@
               ><input type="checkbox" id="exact" /> Match an exact title without
               a model</label
             >
-            <button id="generate" class="dark full">Generate Python</button>
+            <button id="generate" class="primary full">Generate Python</button>
             <div id="output" hidden>
               <div class="eyebrow">Planned route</div>
               <ol id="route"></ol>
@@ -150,7 +223,7 @@
                 Running relaunches the app on the selected emulator. Downloaded
                 scripts are independent of future map edits.
               </p>
-              <button id="run" class="green full">Run on emulator</button>
+              <button id="run" class="primary full">Run on emulator</button>
               <a id="download" class="button full" download="tapmap-route.py"
                 >Download .py ↓</a
               >
@@ -164,6 +237,24 @@
         </div>
       </aside>
     </main>
+    <dialog id="search">
+      <div class="bar">
+        <h2>Find screen</h2>
+        <button
+          id="closeSearch"
+          title="Close search"
+          data-icon="close"
+        ></button>
+      </div>
+      <input
+        id="query"
+        placeholder="Search screens, notes or visible text"
+        aria-label="Search screens"
+        type="search"
+        autofocus
+      />
+      <div id="matches"></div>
+    </dialog>
     <dialog id="emulators">
       <div class="bar">
         <h2>Start an emulator</h2>
@@ -178,11 +269,25 @@
         ><input type="checkbox" id="headless" /> Run without an emulator
         window</label
       >
-      <button id="boot" class="full dark">Launch device</button>
+      <button id="boot" class="full primary">Launch device</button>
     </dialog>
     <dialog id="photo">
-      <button id="closePhoto" aria-label="Close screenshot">×</button
-      ><img alt="Full screen capture" />
+      <div class="bar">
+        <label class="check"
+          ><input id="showTargets" type="checkbox" checked /> Show mapped
+          taps</label
+        >
+        <button
+          id="closePhoto"
+          title="Close screenshot"
+          data-icon="close"
+        ></button>
+      </div>
+      <div class="capture">
+        <img alt="Full screen capture" />
+        <div id="targets"></div>
+      </div>
+      <small>Select a highlighted area to inspect its destination.</small>
     </dialog>
     <dialog id="setup">
       <form id="capture">
@@ -198,9 +303,13 @@
         <label
           >App package<input
             name="package"
-            value="com.android.settings"
+            list="packages"
+            autocomplete="off"
+            placeholder="com.example.app"
             required
         /></label>
+        <datalist id="packages"></datalist>
+        <small id="packageHint"></small>
         <label
           >Exploration goal<textarea
             name="goal"
@@ -208,14 +317,13 @@
             required
             maxlength="500"
           >
-Find storage, battery and network details. Explore read-only navigation.</textarea>
+Explore the main screens and read-only navigation.</textarea>
         </label>
         <div class="pair">
           <label
             >Screen limit<input
               type="number"
               min="2"
-              max="30"
               value="8"
               name="limit"
               required /></label
@@ -223,12 +331,15 @@ Find storage, battery and network details. Explore read-only navigation.</textar
             >Maximum depth<input
               type="number"
               min="1"
-              max="6"
               value="2"
               name="depth"
               required
           /></label>
         </div>
+        <small
+          >Higher limits can increase runtime and local disk use. You can stop
+          early and keep a partial map.</small
+        >
         <label
           >Ollama model<input name="model" value="qwen3.5:2b" required
         /></label>
@@ -240,7 +351,7 @@ Find storage, battery and network details. Explore read-only navigation.</textar
           ><input type="checkbox" name="structural" /> Explore by UI structure
           without a model</label
         >
-        <button id="start" class="dark full">Start mapping</button>
+        <button id="start" class="primary full">Start mapping</button>
       </form>
     </dialog>
   </body>

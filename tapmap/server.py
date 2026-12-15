@@ -1,5 +1,6 @@
 """Single-user studio for local emulator startup, exploration, review and replay."""
 
+import io
 import os
 import re
 import shutil
@@ -9,7 +10,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from PIL import Image
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
@@ -56,8 +58,8 @@ class Capture(Input):
     goal: str = Field(min_length=1, max_length=500)
     model: str = Field(default=agent.DEFAULT_MODEL, max_length=96)
     vision: bool = True
-    limit: int = Field(default=8, ge=2, le=30)
-    depth: int = Field(default=2, ge=1, le=6)
+    limit: int = Field(default=8, ge=2)
+    depth: int = Field(default=2, ge=1)
 
 
 class ScreenEdit(Input):
@@ -109,7 +111,7 @@ def folder(root, name):
     return root / name
 
 
-def studio(root):
+def studio(root, *, infer=None):
     root.mkdir(exist_ok=True, parents=True)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(
@@ -156,6 +158,38 @@ def studio(root):
             ).stdout.strip()
             == "1"
         ]
+
+    @app.get("/api/packages")
+    def packages(serial: str):
+        if serial not in devices():
+            raise Stop("Select a running local emulator")
+        result = subprocess.run(
+            [
+                "adb",
+                "-s",
+                serial,
+                "shell",
+                "cmd",
+                "package",
+                "query-activities",
+                "--components",
+                "-a",
+                "android.intent.action.MAIN",
+                "-c",
+                "android.intent.category.LAUNCHER",
+            ],
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        return sorted(
+            set(
+                re.findall(
+                    r"^([A-Za-z]\w*(?:\.[A-Za-z]\w*)+)/", result.stdout, re.M | re.ASCII
+                )
+            )
+        )
 
     @app.get("/api/avds")
     def avds():
@@ -243,6 +277,7 @@ def studio(root):
                     req.depth,
                     lambda s: status.update(message=s),
                     stop.is_set,
+                    infer=infer,
                 )
             except Exception as e:
                 status.update(error=str(e))
@@ -285,10 +320,20 @@ def studio(root):
             lock.release()
 
     @app.get("/api/maps/{name}/screen/{key}")
-    def photo(name: str, key: str):
+    def photo(name: str, key: str, thumbnail: bool = False):
         if not re.fullmatch("[a-f0-9]{16}", key):
             raise HTTPException(404)
-        return FileResponse(folder(root, name) / (key + ".png"), media_type="image/png")
+        path = folder(root, name) / (key + ".png")
+        if not path.is_file():
+            raise HTTPException(404)
+        if not thumbnail:
+            return FileResponse(path, media_type="image/png")
+        # Avoid decoding a full device-sized bitmap per card in the browser.
+        with Image.open(path) as image:
+            image.thumbnail((224, 224))
+            buf = io.BytesIO()
+            image.save(buf, format="PNG")
+        return Response(buf.getvalue(), media_type="image/png")
 
     @app.post("/api/maps/{name}/review")
     def review(name: str, req: Review):
@@ -305,7 +350,7 @@ def studio(root):
     @app.post("/api/maps/{name}/generate")
     def generate(name: str, req: Task):
         data = get_map(name)
-        plan = graph.compile_plan(data, req.prompt, req.model)
+        plan = graph.compile_plan(data, req.prompt, req.model, infer=infer)
         token = uuid.uuid4().hex
         with lock:
             if get_map(name)["revision"] != plan["revision"]:

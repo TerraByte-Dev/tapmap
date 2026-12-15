@@ -1,6 +1,6 @@
 """Store observations, review only observed transitions and compile a checked path."""
 
-from collections import deque
+from collections import defaultdict, deque
 from pathlib import Path
 import json
 import os
@@ -21,11 +21,15 @@ def read(folder):
 
 def paths(graph):
     routes = {graph["start"]: []}
+    adjacency = defaultdict(list)
+    for edge in graph["edges"]:
+        if edge["enabled"]:
+            adjacency[edge["from"]].append(edge)
     queue = deque(routes)
     while queue:
         here = queue.popleft()
-        for edge in graph["edges"]:
-            if edge["enabled"] and edge["from"] == here and edge["to"] not in routes:
+        for edge in adjacency[here]:
+            if edge["to"] not in routes:
                 routes[edge["to"]] = routes[here] + [edge]
                 queue.append(edge["to"])
     return routes
@@ -72,9 +76,11 @@ def crawl(
     depth=2,
     report=print,
     cancelled=lambda: False,
+    *,
+    infer=None,
 ):
-    if not 2 <= limit <= 30 or not 1 <= depth <= 6:
-        raise Stop("Use 2–30 screens and 1–6 levels")
+    if limit < 2 or depth < 1:
+        raise Stop("Choose a screen limit of at least 2 and a depth of at least 1")
     if folder.exists():
         raise Stop("Choose a new map name. That workspace already exists.")
     report("Opening " + device.package)
@@ -111,7 +117,9 @@ def crawl(
         screen = screens[key]
         report("Choosing routes from " + screen["title"])
         photo = (folder / (key + ".png")).read_bytes() if vision else None
-        candidates = agent.explore(screen, photo, goal, model, vision)
+        candidates = agent.explore(
+            screen, photo, goal, model, vision, infer=infer, cancelled=cancelled
+        )
         for choice in candidates:
             if cancelled() or len(screens) >= limit or attempts >= limit * 3:
                 break
@@ -238,7 +246,7 @@ def review(graph, changes):
     return graph
 
 
-def compile_plan(graph, prompt, model):
+def compile_plan(graph, prompt, model, *, infer=None):
     if not graph["approved"]:
         raise Stop("Review and approve the map before generating a script")
     routes = paths(graph)
@@ -252,7 +260,7 @@ def compile_plan(graph, prompt, model):
             route=[a["name"] for a in routes[k]],
             visible=screen["texts"][:8],
         )
-    chosen = agent.choose(prompt, options, model)
+    chosen = agent.choose(prompt, options, model, infer=infer)
     end = keys[int(chosen[1:])]
     return dict(
         package=graph["package"],
