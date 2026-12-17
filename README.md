@@ -1,14 +1,49 @@
-# TapMap
+<!-- Hero: CRT wordmark — see docs/assets/README.md for the image-gen prompt. -->
+<p align="center">
+  <img src="docs/assets/tapmap-wordmark.png" alt="TapMap" width="680" />
+</p>
 
-**Turn an Android app into a map you can automate.**
+<p align="center">
+  <strong>Turn an Android app into a map you can automate.</strong><br/>
+  A local agent drives an Android emulator, maps the app's screens, and turns the routes you approve into deterministic Python scripts.
+</p>
 
-Watch a local agent explore an app on an emulator. Follow its taps across a dark, zoomable canvas of real screenshots. Review the routes, then describe what you need. TapMap writes a standalone Python script that retraces the route and returns the visible text as JSON.
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-74EBC4.svg"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-74EBC4">
+  <img alt="Android emulator via ADB" src="https://img.shields.io/badge/Android%20emulator-ADB-74EBC4">
+  <img alt="Local model via Ollama" src="https://img.shields.io/badge/model-local%20Ollama-74EBC4">
+  <img alt="Replay with no model" src="https://img.shields.io/badge/replay-no%20model%20needed-74EBC4">
+</p>
 
-![TapMap Studio showing the path from Android Settings through Apps to All apps](docs/studio.png)
+<p align="center">
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#navigate-the-canvas">Canvas</a> ·
+  <a href="#use-the-cli">CLI</a> ·
+  <a href="#what-is-deterministic">Deterministic?</a> ·
+  <a href="#development">Development</a>
+</p>
+
+<p align="center">
+  <sub>brought to you by</sub><br/>
+  <a href="https://github.com/TerraByte-Dev"><img src="docs/assets/terrabyte-logo.png" alt="TerraByte Solutions LLC" width="84" /></a>
+</p>
+
+---
+
+Watch a local agent explore an app on an emulator. Follow its taps across a dark, zoomable canvas of real screenshots. Review the routes, then describe what you need. TapMap writes a standalone Python script that retraces the route and returns the visible text as JSON. **Replay needs only Python and ADB.** No model, API key or running Studio is required.
+
+<p align="center">
+  <img src="docs/assets/screenshots/studio-review.png" alt="TapMap Studio showing the path from Android Settings through Apps to All apps" width="100%" />
+  <br/><sub><b>Review</b> — a real map of Android 15 Settings: 11 screens captured on an emulator, the stale Apps route excluded and the repaired path to All apps highlighted.</sub>
+</p>
 
 > Show me the installed applications.
 
-On the test device, TapMap selected **Settings → Apps → See all 14 apps**. The generated script finds each control again by its Android label, role and resource ID. It verifies the screen after each tap and stops if the app changes unexpectedly. **Replay needs only Python and ADB.** No model, API key or running Studio is required.
+On the test device, TapMap selected **Settings → Apps → See all 14 apps**. The generated script finds each control again by its Android label, role and resource ID. It verifies the screen after each tap and stops if the app changes unexpectedly.
+
+**Android only, emulators only.** The explorer works on one app at a time on a local Android emulator. It does not drive iOS or physical phones.
 
 [Customize the planner and export the graph](docs/customizing.md) · [Android emulator checks](docs/emulator-checks.md) · [MIT license](LICENSE)
 
@@ -16,7 +51,8 @@ On the test device, TapMap selected **Settings → Apps → See all 14 apps**. T
 
 Use Python 3.10+, [Android SDK Platform Tools](https://developer.android.com/tools/adb) with `adb` on PATH, and a [virtual device](https://developer.android.com/studio/run/managing-avds) created in Android Studio. The first test used a Pixel 5 profile with the Android 15 / API 35 AOSP x86_64 image.
 
-**Use a disposable emulator with test data.** Mapping restarts the app and taps controls before review. The filters reject many obvious mutations but cannot guarantee that a button is harmless. Avoid real accounts, payment methods and sensitive data. Only map apps you have permission to automate.
+> [!WARNING]
+> **Use a disposable emulator with test data.** Mapping restarts the app and taps controls before review. The filters reject many obvious mutations but cannot guarantee that a button is harmless. Avoid real accounts, payment methods and sensitive data. Only map apps you have permission to automate.
 
 Install [Ollama](https://ollama.com/) and start it locally for model-assisted exploration and natural language prompts. To try TapMap without a model, skip the pull command and use the structural exploration and exact-title options in Studio.
 
@@ -38,6 +74,13 @@ Open [the studio](http://127.0.0.1:8741). It binds to loopback. Run it from the 
 ```sh
 python tapmap-route.py --serial emulator-5554 --capture result.png
 ```
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/assets/screenshots/studio-generate.png" alt="Generate tab showing the planned route Settings, Apps with recents, See all 14 apps" width="100%" />
+  <br/><sub><b>Generate script</b> — the same approved map resolves “All apps” to a two-tap route (Settings → Apps → See all 14 apps), ready to run on the emulator or download as Python. Captured with the model-free exact-title option.</sub>
+</p>
 
 ## Navigate the canvas
 
@@ -64,6 +107,8 @@ python applications.py --serial emulator-5554
 
 The `--root` flag before the subcommand changes the workspace. Use `--tree-only` on `map` to omit images from the model request. With `--no-model`, mapping follows eligible controls in UI order and generation expects an exact, unique screen title. The studio exposes these options too.
 
+Other programs, including your own agents, can call a generated script, check its exit status and parse stdout as JSON. [See the example](docs/customizing.md#connect-another-tool).
+
 ## What is deterministic?
 
 The agent can propose only IDs from the current list of candidates. After review, a prompt resolves to a reachable screen ID. A breadth-first search finds a shortest approved route. A fixed Python runtime and the route data become the downloaded script. The planner has no shell or ADB access.
@@ -77,6 +122,16 @@ During replay, each tap uses the current element bounds. TapMap compares the pac
 - The workspace under `.tapmap/` contains screenshots, observed labels and notes. Keep it private. Use a locally installed model. The planner sends data to Ollama on `127.0.0.1:11434`. Do not choose a hosted model for private material.
 - Editing screen names, notes or routes invalidates its studio approval. A downloaded file keeps its original route. Review, regenerate and replace old copies after changes.
 - If a destination changes, select it and use **Recheck route on emulator**. TapMap keeps the old path excluded and lets you inspect new controls. If the launch screen changes, create a new map. A screen match verifies navigation only.
+
+## Architecture
+
+The studio is a loopback-only FastAPI server with a plain JavaScript frontend. Exploration, review and routing share one graph of screens and verified taps. The exported script carries its own copy of the replay runtime, so it runs with the standard library alone.
+
+- `tapmap/driver.py` — ADB, Android UI hierarchy parsing, screen checks and the entire exported runtime
+- `tapmap/agent.py` — local Ollama planning and control eligibility
+- `tapmap/graph.py` — exploration, persistence, approval and routing
+- `tapmap/server.py`, `tapmap/web/` — loopback-only API and browser studio
+- `tapmap/cli.py` — terminal entry points
 
 ## Development
 
@@ -96,4 +151,13 @@ python -m tests.browser_smoke
 
 The Studio frontend runs directly from the checkout. Reload the browser after changing JavaScript or CSS. See [the emulator checks](docs/emulator-checks.md) for the real-device workflow and known limitations. Contributions that improve control identification should include a small synthetic fixture without personal data.
 
-[MIT license](LICENSE)
+## License
+
+[MIT](LICENSE).
+
+---
+
+<p align="center">
+  <a href="https://github.com/TerraByte-Dev"><img src="docs/assets/terrabyte-logo.png" alt="TerraByte Solutions LLC" width="64" /></a><br/>
+  <sub>An open-source project by <strong>TerraByte Solutions LLC</strong></sub>
+</p>
