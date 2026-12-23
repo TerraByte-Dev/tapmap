@@ -22,7 +22,8 @@
   <a href="#navigate-the-canvas">Canvas</a> ·
   <a href="#use-the-cli">CLI</a> ·
   <a href="#what-is-deterministic">Deterministic?</a> ·
-  <a href="#development">Development</a>
+  <a href="#development">Development</a> ·
+  <a href="https://discord.gg/MXBYHMpWk8">Discord</a>
 </p>
 
 <p align="center">
@@ -94,6 +95,8 @@ python tapmap-route.py --serial emulator-5554 --capture result.png
 | Integrate | Download the current graph as JSON. [See the format and a custom planner example](docs/customizing.md). |
 
 Choose your own screen and depth budgets. Start small. A larger crawl can take many model calls, device restarts and screenshots. The map updates as screens are captured.
+
+Mapped an app? [Come show me the map in the Discord](https://discord.gg/MXBYHMpWk8).
 
 ## Use the CLI
 
